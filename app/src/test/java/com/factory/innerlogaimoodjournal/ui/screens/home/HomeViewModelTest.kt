@@ -17,6 +17,8 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDateTime
 
+private val FIXED_TIME: LocalDateTime = LocalDateTime.of(2024, 1, 15, 9, 30)
+
 class HomeViewModelTest {
 
     @get:Rule
@@ -30,8 +32,8 @@ class HomeViewModelTest {
         title = title,
         content = "content",
         mood = "OKAY",
-        createdAt = LocalDateTime.now(),
-        updatedAt = LocalDateTime.now(),
+        createdAt = FIXED_TIME,
+        updatedAt = FIXED_TIME,
         isFavorite = favorite
     )
 
