@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.text.TextUtils
 import app.cash.turbine.test
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.AcknowledgePurchaseResponseListener
@@ -22,7 +23,9 @@ import com.android.billingclient.api.QueryPurchasesParams
 import com.factory.innerlogaimoodjournal.util.MainDispatcherRule
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -190,8 +193,11 @@ class BillingManagerTest {
             every { purchaseState } returns Purchase.PurchaseState.PURCHASED
             every { isAcknowledged } returns true
         }
+        // refresh() queries SUBS then INAPP and concatenates; the purchase lives in the SUBS result only.
+        var queryCount = 0
         every { billingClient.queryPurchasesAsync(any<QueryPurchasesParams>(), any<PurchasesResponseListener>()) } answers {
-            secondArg<PurchasesResponseListener>().onQueryPurchasesResponse(okResult, listOf(restoredPurchase))
+            val result = if (queryCount++ % 2 == 0) listOf(restoredPurchase) else emptyList()
+            secondArg<PurchasesResponseListener>().onQueryPurchasesResponse(okResult, result)
         }
 
         manager.refresh()
@@ -256,10 +262,18 @@ class BillingManagerTest {
         )
         manager.startConnection()
         every { billingClient.launchBillingFlow(any(), any<BillingFlowParams>()) } returns okResult
+        // Plain JVM unit tests use a stubbed android.text.TextUtils whose isEmpty() always returns false,
+        // which makes BillingFlowParams.Builder.build() reject the (empty) update params.
+        mockkStatic(TextUtils::class)
+        every { TextUtils.isEmpty(any()) } answers { firstArg<CharSequence?>().isNullOrEmpty() }
 
-        manager.launchPurchaseFlow(mockk<Activity>(), BillingProducts.SUBSCRIPTION_LIFETIME)
+        try {
+            manager.launchPurchaseFlow(mockk<Activity>(), BillingProducts.SUBSCRIPTION_LIFETIME)
 
-        verify { billingClient.launchBillingFlow(any(), any<BillingFlowParams>()) }
+            verify { billingClient.launchBillingFlow(any(), any<BillingFlowParams>()) }
+        } finally {
+            unmockkStatic(TextUtils::class)
+        }
     }
 
     @Test

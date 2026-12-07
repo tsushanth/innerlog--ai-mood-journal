@@ -95,7 +95,7 @@ class NewEntryViewModelTest {
     fun `analyzeMood shows upsell instead of insight for non-premium users`() {
         isPremiumFlow.value = false
         val vm = viewModel()
-        vm.content = "I feel happy and grateful today"
+        vm.content = "I feel happy grateful and proud today"
 
         vm.analyzeMood()
 
