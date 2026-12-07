@@ -175,4 +175,55 @@ class NewEntryViewModelTest {
 
         assertEquals(99L, capturedMoodEntry.captured.id)
     }
+
+    @Test
+    fun `save for a new entry writes the mood record for today`() = runTest {
+        val capturedMoodEntry = slot<MoodEntryEntity>()
+        coEvery { moodRepository.saveMoodEntry(capture(capturedMoodEntry)) } returns 1L
+
+        val vm = viewModel()
+        vm.content = "New entry"
+        vm.selectedMood = MoodLevel.GOOD
+
+        vm.save()
+
+        assertEquals(LocalDate.now(), capturedMoodEntry.captured.date)
+        coVerify { moodRepository.getMoodEntryForDate(LocalDate.now()) }
+    }
+
+    @Test
+    fun `editing a past entry updates that day's mood record and leaves today's unchanged`() = runTest {
+        val pastDate = LocalDate.now().minusDays(3)
+        val pastCreatedAt = pastDate.atTime(9, 30)
+        coEvery { journalRepository.getEntryById(7L) } returns JournalEntryEntity(
+            id = 7L,
+            title = "Old",
+            content = "An older entry",
+            mood = MoodLevel.OKAY.name,
+            createdAt = pastCreatedAt,
+            updatedAt = pastCreatedAt
+        )
+        val pastMoodEntry = MoodEntryEntity(
+            id = 55L,
+            date = pastDate,
+            moodScore = MoodLevel.OKAY.score,
+            note = "Old",
+            createdAt = pastCreatedAt
+        )
+        coEvery { moodRepository.getMoodEntryForDate(pastDate) } returns pastMoodEntry
+        val capturedMoodEntry = slot<MoodEntryEntity>()
+        coEvery { moodRepository.saveMoodEntry(capture(capturedMoodEntry)) } returns 55L
+        coEvery { journalRepository.saveEntry(any()) } returns 7L
+
+        val vm = viewModel(entryId = 7L)
+        vm.selectedMood = MoodLevel.GREAT
+
+        vm.save()
+
+        assertEquals(55L, capturedMoodEntry.captured.id)
+        assertEquals(pastDate, capturedMoodEntry.captured.date)
+        assertEquals(MoodLevel.GREAT.score, capturedMoodEntry.captured.moodScore)
+        coVerify(exactly = 0) { moodRepository.getMoodEntryForDate(LocalDate.now()) }
+        coVerify(exactly = 0) { moodRepository.saveMoodEntry(match { it.date == LocalDate.now() }) }
+    }
 }

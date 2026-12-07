@@ -13,7 +13,6 @@ import com.factory.innerlogaimoodjournal.data.model.MoodLevel
 import com.factory.innerlogaimoodjournal.data.repository.JournalRepository
 import com.factory.innerlogaimoodjournal.data.repository.MoodRepository
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import java.time.LocalDateTime
 
 class NewEntryViewModel(
@@ -82,12 +81,14 @@ class NewEntryViewModel(
                 updatedAt = LocalDateTime.now()
             )
             val savedId = journalRepository.saveEntry(entry)
-            val today = LocalDate.now()
-            val existingMoodEntry = moodRepository.getMoodEntryForDate(today)
+            // Attribute the mood to the day the entry was written, so editing a
+            // past entry doesn't overwrite today's mood record.
+            val entryDate = createdAt.toLocalDate()
+            val existingMoodEntry = moodRepository.getMoodEntryForDate(entryDate)
             moodRepository.saveMoodEntry(
                 MoodEntryEntity(
                     id = existingMoodEntry?.id ?: 0,
-                    date = today,
+                    date = entryDate,
                     moodScore = mood.score,
                     note = title.ifBlank { content.take(40) },
                     journalEntryId = savedId,
