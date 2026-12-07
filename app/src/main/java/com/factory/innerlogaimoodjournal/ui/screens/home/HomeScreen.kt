@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,7 @@ fun HomeScreen(onEntryClick: (Long) -> Unit, onNewEntry: () -> Unit) {
     })
 
     val entries by viewModel.entries.collectAsState()
+    val favoritesOnly by viewModel.favoritesOnly.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
     val haptics = LocalHapticFeedback.current
 
@@ -71,10 +73,16 @@ fun HomeScreen(onEntryClick: (Long) -> Unit, onNewEntry: () -> Unit) {
                     searchQuery = it
                     viewModel.onSearchQueryChanged(it)
                 },
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp),
                 placeholder = { Text("Search your entries") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true
+            )
+            FilterChip(
+                selected = favoritesOnly,
+                onClick = { viewModel.toggleFavoritesOnly() },
+                label = { Text("Favorites") },
+                modifier = Modifier.padding(horizontal = 16.dp)
             )
 
             if (entries.isEmpty()) {
@@ -87,7 +95,8 @@ fun HomeScreen(onEntryClick: (Long) -> Unit, onNewEntry: () -> Unit) {
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                         Text(
-                            "No journal entries yet — tap + to add your first entry",
+                            if (favoritesOnly) "No favorite entries yet — star an entry to see it here"
+                            else "No journal entries yet — tap + to add your first entry",
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(32.dp)
                         )

@@ -81,6 +81,36 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `favorites filter with blank query uses getFavoriteEntries and disabling restores all`() = runTest {
+        every { journalRepository.getFavoriteEntries() } returns flowOf(listOf(entry(3L, "Starred", favorite = true)))
+        val vm = viewModel()
+
+        vm.entries.test {
+            assertEquals(listOf(1L), awaitItem().map { it.id })
+            vm.toggleFavoritesOnly()
+            assertEquals(listOf(3L), awaitItem().map { it.id })
+            vm.toggleFavoritesOnly()
+            assertEquals(listOf(1L), awaitItem().map { it.id })
+        }
+    }
+
+    @Test
+    fun `favorites filter with query keeps only favorite search results`() = runTest {
+        every { journalRepository.searchEntries("mood") } returns flowOf(
+            listOf(entry(2L, "Mood swing"), entry(4L, "Mood boost", favorite = true))
+        )
+        val vm = viewModel()
+
+        vm.entries.test {
+            awaitItem()
+            vm.onSearchQueryChanged("mood")
+            assertEquals(listOf(2L, 4L), awaitItem().map { it.id })
+            vm.toggleFavoritesOnly()
+            assertEquals(listOf(4L), awaitItem().map { it.id })
+        }
+    }
+
+    @Test
     fun `toggleFavorite saves entry with flipped favorite flag`() = runTest {
         coVerify(exactly = 0) { journalRepository.saveEntry(any()) }
         val vm = viewModel()
