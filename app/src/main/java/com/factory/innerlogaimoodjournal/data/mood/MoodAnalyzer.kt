@@ -1,6 +1,7 @@
 package com.factory.innerlogaimoodjournal.data.mood
 
 import com.factory.innerlogaimoodjournal.data.model.MoodLevel
+import java.time.LocalDate
 
 object MoodAnalyzer {
 
@@ -76,5 +77,20 @@ object MoodAnalyzer {
             else -> "Your mood has stayed steady."
         }
         return "$averageText $trendText"
+    }
+
+    /**
+     * Counts consecutive logged days ending today, or ending yesterday if today
+     * has no record yet. Returns 0 when neither today nor yesterday is logged.
+     */
+    fun currentStreak(dates: List<LocalDate>, today: LocalDate): Int {
+        val logged = dates.toSet()
+        var day = if (today in logged) today else today.minusDays(1)
+        var streak = 0
+        while (day in logged) {
+            streak++
+            day = day.minusDays(1)
+        }
+        return streak
     }
 }
