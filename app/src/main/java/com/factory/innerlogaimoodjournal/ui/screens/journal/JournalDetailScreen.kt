@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -19,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +48,7 @@ fun JournalDetailScreen(entryId: Long, onBack: () -> Unit, onEdit: (Long) -> Uni
     val haptics = LocalHapticFeedback.current
     var entry by remember { mutableStateOf<JournalEntryEntity?>(null) }
     var loaded by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(entryId) {
         entry = app.journalRepository.getEntryById(entryId)
@@ -66,15 +69,7 @@ fun JournalDetailScreen(entryId: Long, onBack: () -> Unit, onEdit: (Long) -> Uni
                         Icon(Icons.Filled.Edit, contentDescription = "Edit")
                     }
                     IconButton(
-                        onClick = {
-                            entry?.let {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                scope.launch {
-                                    app.journalRepository.deleteEntry(it)
-                                    onBack()
-                                }
-                            }
-                        },
+                        onClick = { showDeleteDialog = true },
                         enabled = entry != null
                     ) {
                         Icon(Icons.Filled.Delete, contentDescription = "Delete")
@@ -83,6 +78,28 @@ fun JournalDetailScreen(entryId: Long, onBack: () -> Unit, onEdit: (Long) -> Uni
             )
         }
     ) { padding ->
+        if (showDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                title = { Text("Delete this entry?") },
+                text = { Text("This can't be undone.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDeleteDialog = false
+                        entry?.let {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            scope.launch {
+                                app.journalRepository.deleteEntry(it)
+                                onBack()
+                            }
+                        }
+                    }) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
+                }
+            )
+        }
         entry?.let { current ->
             val mood = runCatching { MoodLevel.valueOf(current.mood) }.getOrDefault(MoodLevel.OKAY)
             Column(
