@@ -51,6 +51,7 @@ fun MoodStatsScreen() {
     })
     val entries by viewModel.weeklyEntries.collectAsState()
     val summary by viewModel.summary.collectAsState()
+    val streak by viewModel.streak.collectAsState()
 
     Scaffold(topBar = { TopAppBar(title = { Text("Insights") }) }) { padding ->
         if (entries.isEmpty()) {
@@ -90,6 +91,16 @@ fun MoodStatsScreen() {
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    if (streak > 0) "$streak-day streak" else "Start a streak today",
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+
             Text("This week", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(16.dp))
 

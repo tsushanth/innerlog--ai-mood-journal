@@ -31,6 +31,7 @@ class MoodStatsViewModelTest {
     fun `weeklyEntries and summary start empty with no logged moods`() = runTest {
         val repository: MoodRepository = mockk()
         every { repository.getMoodEntriesSince(any()) } returns MutableStateFlow(emptyList())
+        every { repository.getAllMoodEntries() } returns MutableStateFlow(emptyList())
         val vm = MoodStatsViewModel(repository)
 
         vm.weeklyEntries.test { assertEquals(emptyList<MoodEntryEntity>(), awaitItem()) }
@@ -42,6 +43,7 @@ class MoodStatsViewModelTest {
         val entries = MutableStateFlow(listOf(entry(2), entry(5)))
         val repository: MoodRepository = mockk()
         every { repository.getMoodEntriesSince(any()) } returns entries
+        every { repository.getAllMoodEntries() } returns entries
         val vm = MoodStatsViewModel(repository)
 
         vm.weeklyEntries.test { assertEquals(2, awaitItem().size) }
