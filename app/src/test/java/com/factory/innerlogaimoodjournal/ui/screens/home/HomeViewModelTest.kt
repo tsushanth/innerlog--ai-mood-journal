@@ -81,6 +81,20 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `clearing a search with no matches restores all entries`() = runTest {
+        every { journalRepository.searchEntries("zzz") } returns flowOf(emptyList())
+        val vm = viewModel()
+
+        vm.entries.test {
+            awaitItem()
+            vm.onSearchQueryChanged("zzz")
+            assertEquals(emptyList<JournalEntryEntity>(), awaitItem())
+            vm.onSearchQueryChanged("")
+            assertEquals(listOf(entry(1L, "First")), awaitItem())
+        }
+    }
+
+    @Test
     fun `toggleFavorite saves entry with flipped favorite flag`() = runTest {
         coVerify(exactly = 0) { journalRepository.saveEntry(any()) }
         val vm = viewModel()
