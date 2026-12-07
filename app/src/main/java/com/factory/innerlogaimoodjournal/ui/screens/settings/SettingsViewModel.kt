@@ -17,6 +17,7 @@ class SettingsViewModel(
 
     var lockEnabled by mutableStateOf(lockManager.isLockEnabled())
         private set
+    @set:JvmName("updateBiometricEnabledState")
     var biometricEnabled by mutableStateOf(lockManager.isBiometricEnabled())
         private set
 

@@ -95,7 +95,7 @@ class NewEntryViewModelTest {
     fun `analyzeMood shows upsell instead of insight for non-premium users`() {
         isPremiumFlow.value = false
         val vm = viewModel()
-        vm.content = "I feel happy and grateful today"
+        vm.content = "I feel happy grateful and proud today"
 
         vm.analyzeMood()
 
@@ -174,5 +174,43 @@ class NewEntryViewModelTest {
         vm.save()
 
         assertEquals(99L, capturedMoodEntry.captured.id)
+    }
+
+    private fun existingEntry(isFavorite: Boolean) = JournalEntryEntity(
+        id = 7L,
+        title = "Reflections",
+        content = "Today was good",
+        mood = MoodLevel.GOOD.name,
+        createdAt = LocalDateTime.of(2026, 1, 1, 8, 0),
+        updatedAt = LocalDateTime.of(2026, 1, 1, 8, 0),
+        isFavorite = isFavorite
+    )
+
+    @Test
+    fun `editing a favorited entry keeps it favorited`() = runTest {
+        coEvery { journalRepository.getEntryById(7L) } returns existingEntry(isFavorite = true)
+        val captured = slot<JournalEntryEntity>()
+        coEvery { journalRepository.saveEntry(capture(captured)) } returns 7L
+
+        val vm = viewModel(entryId = 7L)
+        vm.content = "Today was even better"
+        vm.save()
+
+        assertEquals(7L, captured.captured.id)
+        assertEquals("Today was even better", captured.captured.content)
+        assertTrue(captured.captured.isFavorite)
+    }
+
+    @Test
+    fun `editing a non-favorited entry keeps it not favorited`() = runTest {
+        coEvery { journalRepository.getEntryById(7L) } returns existingEntry(isFavorite = false)
+        val captured = slot<JournalEntryEntity>()
+        coEvery { journalRepository.saveEntry(capture(captured)) } returns 7L
+
+        val vm = viewModel(entryId = 7L)
+        vm.content = "Today was even better"
+        vm.save()
+
+        assertFalse(captured.captured.isFavorite)
     }
 }

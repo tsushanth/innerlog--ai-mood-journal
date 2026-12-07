@@ -20,4 +20,8 @@ class MoodStatsViewModel(moodRepository: MoodRepository) : ViewModel() {
     val summary: StateFlow<String> = weeklyEntries
         .map { entries -> MoodAnalyzer.weeklySummary(entries.map { it.moodScore }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Log a few more days to see your weekly mood trend.")
+
+    val streak: StateFlow<Int> = moodRepository.getAllMoodEntries()
+        .map { entries -> MoodAnalyzer.currentStreak(entries.map { it.date }, LocalDate.now()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 }

@@ -4,6 +4,7 @@ import com.factory.innerlogaimoodjournal.data.model.MoodLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class MoodAnalyzerTest {
 
@@ -69,5 +70,36 @@ class MoodAnalyzerTest {
     fun `weeklySummary reports a downward trend`() {
         val summary = MoodAnalyzer.weeklySummary(listOf(5, 3, 1))
         assertTrue(summary.contains("dipped recently"))
+    }
+
+    private val today = LocalDate.of(2026, 12, 7)
+
+    @Test
+    fun `currentStreak is zero for an empty list`() {
+        assertEquals(0, MoodAnalyzer.currentStreak(emptyList(), today))
+    }
+
+    @Test
+    fun `currentStreak counts consecutive days ending today`() {
+        val dates = listOf(today, today.minusDays(1), today.minusDays(2))
+        assertEquals(3, MoodAnalyzer.currentStreak(dates, today))
+    }
+
+    @Test
+    fun `currentStreak ends yesterday when today is missing`() {
+        val dates = listOf(today.minusDays(1), today.minusDays(2))
+        assertEquals(2, MoodAnalyzer.currentStreak(dates, today))
+    }
+
+    @Test
+    fun `currentStreak resets at a gap`() {
+        val dates = listOf(today, today.minusDays(1), today.minusDays(3), today.minusDays(4))
+        assertEquals(2, MoodAnalyzer.currentStreak(dates, today))
+    }
+
+    @Test
+    fun `currentStreak is zero when the last entry is older than yesterday`() {
+        val dates = listOf(today.minusDays(2), today.minusDays(3))
+        assertEquals(0, MoodAnalyzer.currentStreak(dates, today))
     }
 }

@@ -36,6 +36,7 @@ class NewEntryViewModel(
 
     private var createdAt: LocalDateTime = LocalDateTime.now()
     private var existingId: Long = 0L
+    private var isFavorite: Boolean = false
 
     init {
         if (entryId != null) {
@@ -46,6 +47,7 @@ class NewEntryViewModel(
                     content = entry.content
                     selectedMood = runCatching { MoodLevel.valueOf(entry.mood) }.getOrNull()
                     createdAt = entry.createdAt
+                    isFavorite = entry.isFavorite
                 }
             }
         }
@@ -79,7 +81,8 @@ class NewEntryViewModel(
                 content = content,
                 mood = mood.name,
                 createdAt = createdAt,
-                updatedAt = LocalDateTime.now()
+                updatedAt = LocalDateTime.now(),
+                isFavorite = isFavorite
             )
             val savedId = journalRepository.saveEntry(entry)
             val today = LocalDate.now()
