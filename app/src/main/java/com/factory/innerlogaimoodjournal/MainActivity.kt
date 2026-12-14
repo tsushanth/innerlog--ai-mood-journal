@@ -1,6 +1,8 @@
 package com.factory.innerlogaimoodjournal
 
 import android.os.Bundle
+import android.view.Window
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,17 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        (application as InnerLogApplication).billingManager.refresh()
+        val app = application as InnerLogApplication
+        app.billingManager.refresh()
+        applySecureFlag(window, app.lockManager.isLockEnabled())
+    }
+}
+
+/** Hides window content from screenshots and the recents preview while app lock is on. */
+fun applySecureFlag(window: Window, secure: Boolean) {
+    if (secure) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    } else {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 }
