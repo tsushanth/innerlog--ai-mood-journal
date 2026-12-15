@@ -27,6 +27,7 @@ class HabitsViewModelTest {
     private lateinit var habitRepository: HabitRepository
     private val habitsFlow = MutableStateFlow<List<HabitEntity>>(emptyList())
     private val completionsFlow = MutableStateFlow<List<HabitCompletionEntity>>(emptyList())
+    private val weekCompletionsFlow = MutableStateFlow<List<HabitCompletionEntity>>(emptyList())
 
     private fun habit(id: Long = 1L) = HabitEntity(
         id = id,
@@ -41,6 +42,7 @@ class HabitsViewModelTest {
         habitRepository = mockk()
         every { habitRepository.getAllHabits() } returns habitsFlow
         every { habitRepository.getCompletionsForDate(any()) } returns completionsFlow
+        every { habitRepository.getCompletionsBetween(any(), any()) } returns weekCompletionsFlow
         coEvery { habitRepository.addHabit(any()) } returns 1L
         coEvery { habitRepository.toggleCompletion(any(), any()) } returns Unit
         coEvery { habitRepository.deleteHabit(any()) } returns Unit
@@ -104,6 +106,35 @@ class HabitsViewModelTest {
             vm.toggleToday(1L)
             coVerify { habitRepository.toggleCompletion(1L, day2) }
         }
+    }
+
+    @Test
+    fun `completedThisWeek counts completions from Monday to today and updates on change`() = runTest {
+        val wednesday = LocalDate.of(2026, 12, 16)
+        val monday = LocalDate.of(2026, 12, 14)
+        val weekFlow = MutableStateFlow(
+            listOf(
+                HabitCompletionEntity(habitId = 1L, date = monday),
+                HabitCompletionEntity(habitId = 1L, date = monday.plusDays(1)),
+                HabitCompletionEntity(habitId = 2L, date = monday)
+            )
+        )
+        every { habitRepository.getCompletionsBetween(monday, wednesday) } returns weekFlow
+        habitsFlow.value = listOf(habit(1L).copy(targetDaysPerWeek = 4))
+        val vm = HabitsViewModel(habitRepository) { wednesday }
+
+        vm.habitStates.test {
+            assertEquals(2, awaitItem().single().completedThisWeek)
+
+            weekFlow.value = weekFlow.value + HabitCompletionEntity(habitId = 1L, date = wednesday)
+            assertEquals(3, awaitItem().single().completedThisWeek)
+        }
+    }
+
+    @Test
+    fun `startOfWeek returns Monday of the same week`() {
+        assertEquals(LocalDate.of(2026, 12, 14), startOfWeek(LocalDate.of(2026, 12, 14)))
+        assertEquals(LocalDate.of(2026, 12, 14), startOfWeek(LocalDate.of(2026, 12, 20)))
     }
 
     @Test

@@ -31,6 +31,9 @@ interface HabitDao {
     @Query("SELECT * FROM habit_completions WHERE date = :date")
     fun getCompletionsForDate(date: LocalDate): Flow<List<HabitCompletionEntity>>
 
+    @Query("SELECT * FROM habit_completions WHERE date BETWEEN :start AND :end")
+    fun getCompletionsBetween(start: LocalDate, end: LocalDate): Flow<List<HabitCompletionEntity>>
+
     @Query("SELECT * FROM habit_completions WHERE habitId = :habitId AND date = :date LIMIT 1")
     suspend fun getCompletion(habitId: Long, date: LocalDate): HabitCompletionEntity?
 
