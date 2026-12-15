@@ -213,4 +213,56 @@ class NewEntryViewModelTest {
 
         assertFalse(captured.captured.isFavorite)
     }
+
+    @Test
+    fun `new entry has no unsaved changes until text is typed`() {
+        val vm = viewModel()
+        assertFalse(vm.hasUnsavedChanges)
+
+        vm.content = "Something personal"
+        assertTrue(vm.hasUnsavedChanges)
+
+        vm.content = ""
+        assertFalse(vm.hasUnsavedChanges)
+
+        vm.title = "A title"
+        assertTrue(vm.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `new entry has no unsaved changes after a successful save`() = runTest {
+        val vm = viewModel()
+        vm.content = "Feeling okay"
+        assertTrue(vm.hasUnsavedChanges)
+
+        vm.save()
+
+        assertTrue(vm.isSaved)
+        assertFalse(vm.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `opening an existing entry unchanged has no unsaved changes`() = runTest {
+        coEvery { journalRepository.getEntryById(7L) } returns existingEntry(isFavorite = false)
+
+        val vm = viewModel(entryId = 7L)
+
+        assertEquals("Today was good", vm.content)
+        assertFalse(vm.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `editing an existing entry reports unsaved changes`() = runTest {
+        coEvery { journalRepository.getEntryById(7L) } returns existingEntry(isFavorite = false)
+
+        val vm = viewModel(entryId = 7L)
+        vm.content = "Today was even better"
+        assertTrue(vm.hasUnsavedChanges)
+
+        vm.content = "Today was good"
+        assertFalse(vm.hasUnsavedChanges)
+
+        vm.selectedMood = MoodLevel.GREAT
+        assertTrue(vm.hasUnsavedChanges)
+    }
 }

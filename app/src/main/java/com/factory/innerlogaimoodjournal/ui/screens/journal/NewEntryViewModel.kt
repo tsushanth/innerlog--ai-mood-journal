@@ -38,6 +38,15 @@ class NewEntryViewModel(
     private var existingId: Long = 0L
     private var isFavorite: Boolean = false
 
+    // Values as they were when the screen opened (set after loading in edit mode).
+    private var initialTitle by mutableStateOf("")
+    private var initialContent by mutableStateOf("")
+    private var initialMood by mutableStateOf<MoodLevel?>(null)
+
+    val hasUnsavedChanges: Boolean
+        get() = !isSaved &&
+            (title != initialTitle || content != initialContent || selectedMood != initialMood)
+
     init {
         if (entryId != null) {
             viewModelScope.launch {
@@ -48,6 +57,9 @@ class NewEntryViewModel(
                     selectedMood = runCatching { MoodLevel.valueOf(entry.mood) }.getOrNull()
                     createdAt = entry.createdAt
                     isFavorite = entry.isFavorite
+                    initialTitle = title
+                    initialContent = content
+                    initialMood = selectedMood
                 }
             }
         }
