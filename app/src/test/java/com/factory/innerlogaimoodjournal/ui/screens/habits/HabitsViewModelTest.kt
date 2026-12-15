@@ -83,6 +83,30 @@ class HabitsViewModelTest {
     }
 
     @Test
+    fun `after the date advances, toggle records the new date and list shows new day`() = runTest {
+        val day1 = LocalDate.of(2026, 12, 14)
+        val day2 = day1.plusDays(1)
+        var currentDate = day1
+        val day2Completions = MutableStateFlow<List<HabitCompletionEntity>>(emptyList())
+        habitsFlow.value = listOf(habit(1L))
+        completionsFlow.value = listOf(HabitCompletionEntity(habitId = 1L, date = day1))
+        every { habitRepository.getCompletionsForDate(day1) } returns completionsFlow
+        every { habitRepository.getCompletionsForDate(day2) } returns day2Completions
+        val vm = HabitsViewModel(habitRepository) { currentDate }
+
+        vm.habitStates.test {
+            assertTrue(awaitItem().single().completedToday)
+
+            currentDate = day2
+            vm.refreshDate()
+            assertFalse(awaitItem().single().completedToday)
+
+            vm.toggleToday(1L)
+            coVerify { habitRepository.toggleCompletion(1L, day2) }
+        }
+    }
+
+    @Test
     fun `deleteHabit delegates to repository`() = runTest {
         val vm = viewModel()
         val target = habit()

@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -42,6 +44,9 @@ fun HabitsScreen() {
     val viewModel: HabitsViewModel = viewModel(factory = viewModelFactory {
         initializer { HabitsViewModel(app.habitRepository) }
     })
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshDate()
+    }
     val habits by viewModel.habitStates.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
