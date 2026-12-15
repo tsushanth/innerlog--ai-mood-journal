@@ -11,12 +11,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlaylistAddCheck
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,6 +36,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.factory.innerlogaimoodjournal.data.local.entity.HabitEntity
 import com.factory.innerlogaimoodjournal.ui.components.HabitRow
 import com.factory.innerlogaimoodjournal.ui.currentApp
 
@@ -49,6 +52,7 @@ fun HabitsScreen() {
     }
     val habits by viewModel.habitStates.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<HabitEntity?>(null) }
     val haptics = LocalHapticFeedback.current
 
     Scaffold(
@@ -84,7 +88,7 @@ fun HabitsScreen() {
                     HabitRow(
                         state = state,
                         onToggle = { viewModel.toggleToday(state.habit.id) },
-                        onDelete = { viewModel.deleteHabit(state.habit) }
+                        onDelete = { pendingDelete = state.habit }
                     )
                 }
             }
@@ -97,6 +101,23 @@ fun HabitsScreen() {
             onConfirm = { name, icon, target ->
                 viewModel.addHabit(name, icon, target)
                 showAddDialog = false
+            }
+        )
+    }
+
+    pendingDelete?.let { habit ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete habit?") },
+            text = { Text("\"${habit.name}\" and all of its completion history will be removed. This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteHabit(habit)
+                    pendingDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
             }
         )
     }
