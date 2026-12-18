@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +38,16 @@ fun HabitRow(state: HabitUiState, onToggle: () -> Unit, onDelete: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(state.habit.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text("${state.habit.targetDaysPerWeek}x / week", style = MaterialTheme.typography.labelLarge)
+                val target = state.habit.targetDaysPerWeek
+                Text(
+                    "${state.completedThisWeek} of $target days this week",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Spacer(Modifier.height(4.dp))
+                LinearProgressIndicator(
+                    progress = { if (target > 0) (state.completedThisWeek.toFloat() / target).coerceIn(0f, 1f) else 0f },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
             IconButton(onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)

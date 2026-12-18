@@ -9,6 +9,8 @@ import java.time.LocalDate
 class HabitRepository(private val dao: HabitDao) {
     fun getAllHabits(): Flow<List<HabitEntity>> = dao.getAllHabits()
     fun getCompletionsForDate(date: LocalDate): Flow<List<HabitCompletionEntity>> = dao.getCompletionsForDate(date)
+    fun getCompletionsBetween(start: LocalDate, end: LocalDate): Flow<List<HabitCompletionEntity>> =
+        dao.getCompletionsBetween(start, end)
     fun getCompletionsForHabit(habitId: Long): Flow<List<HabitCompletionEntity>> = dao.getCompletionsForHabit(habitId)
 
     suspend fun addHabit(habit: HabitEntity): Long = dao.insertHabit(habit)

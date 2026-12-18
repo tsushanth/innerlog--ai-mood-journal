@@ -96,6 +96,21 @@ class HabitDaoTest {
     }
 
     @Test
+    fun `getCompletionsBetween returns only completions within the range`() = runTest {
+        val id = dao.insertHabit(habit("Meditate"))
+        val monday = LocalDate.of(2026, 12, 14)
+        val wednesday = LocalDate.of(2026, 12, 16)
+        dao.insertCompletion(HabitCompletionEntity(habitId = id, date = monday.minusDays(1)))
+        dao.insertCompletion(HabitCompletionEntity(habitId = id, date = monday))
+        dao.insertCompletion(HabitCompletionEntity(habitId = id, date = wednesday))
+        dao.insertCompletion(HabitCompletionEntity(habitId = id, date = wednesday.plusDays(1)))
+
+        val completions = dao.getCompletionsBetween(monday, wednesday).first()
+
+        assertEquals(listOf(monday, wednesday), completions.map { it.date }.sorted())
+    }
+
+    @Test
     fun `getCompletion returns null when not completed`() = runTest {
         val id = dao.insertHabit(habit("Meditate"))
         assertNull(dao.getCompletion(id, LocalDate.now()))
