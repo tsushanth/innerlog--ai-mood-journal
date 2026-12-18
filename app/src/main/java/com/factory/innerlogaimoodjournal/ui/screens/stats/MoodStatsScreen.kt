@@ -29,6 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+
+/** Spoken description of one weekly chart bar, e.g. "Monday, Good" or "Monday, no mood logged". */
+internal fun barDescription(date: LocalDate, score: Int, locale: Locale = Locale.getDefault()): String {
+    val day = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+    val mood = if (score > 0) MoodLevel.fromScore(score).label else "no mood logged"
+    return "$day, $mood"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,7 +124,12 @@ fun MoodStatsScreen() {
                     val date = today.minusDays(i.toLong())
                     val moodEntry = byDate[date]
                     val score = moodEntry?.moodScore ?: 0
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clearAndSetSemantics {
+                            contentDescription = barDescription(date, score)
+                        }
+                    ) {
                         Box(
                             modifier = Modifier
                                 .width(28.dp)
