@@ -11,12 +11,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.factory.innerlogaimoodjournal.data.local.entity.GoalEntity
 import com.factory.innerlogaimoodjournal.ui.components.GoalCard
 import com.factory.innerlogaimoodjournal.ui.currentApp
 
@@ -44,6 +47,7 @@ fun GoalsScreen() {
     })
     val goals by viewModel.goals.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<GoalEntity?>(null) }
     val haptics = LocalHapticFeedback.current
 
     Scaffold(
@@ -79,7 +83,7 @@ fun GoalsScreen() {
                     GoalCard(
                         goal = goal,
                         onIncrement = { viewModel.incrementProgress(goal) },
-                        onDelete = { viewModel.deleteGoal(goal) }
+                        onDelete = { pendingDelete = goal }
                     )
                 }
             }
@@ -92,6 +96,23 @@ fun GoalsScreen() {
             onConfirm = { title, description, target, unit, deadline ->
                 viewModel.addGoal(title, description, target, unit, deadline)
                 showAddDialog = false
+            }
+        )
+    }
+
+    pendingDelete?.let { goal ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete goal?") },
+            text = { Text("\"${goal.title}\" and its progress will be removed. This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteGoal(goal)
+                    pendingDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
             }
         )
     }
