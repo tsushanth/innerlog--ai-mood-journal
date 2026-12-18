@@ -1,5 +1,6 @@
 package com.factory.innerlogaimoodjournal.ui.screens.settings
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -41,6 +43,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.factory.innerlogaimoodjournal.applySecureFlag
 import com.factory.innerlogaimoodjournal.ui.currentApp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +59,10 @@ fun SettingsScreen(onSetupPin: () -> Unit, onUpgrade: () -> Unit) {
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refresh()
+    }
+
+    LaunchedEffect(viewModel.lockEnabled) {
+        (context as? Activity)?.window?.let { applySecureFlag(it, viewModel.lockEnabled) }
     }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { padding ->
@@ -110,6 +117,10 @@ fun SettingsScreen(onSetupPin: () -> Unit, onUpgrade: () -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("App lock", style = MaterialTheme.typography.bodyLarge)
                     Text("Require a PIN to open InnerLog", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        "Screenshots and recent-apps previews are hidden while the lock is on",
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
                 Switch(
                     checked = viewModel.lockEnabled,
