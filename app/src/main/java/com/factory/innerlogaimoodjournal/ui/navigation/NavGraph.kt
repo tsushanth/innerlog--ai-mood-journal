@@ -1,5 +1,6 @@
 package com.factory.innerlogaimoodjournal.ui.navigation
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -79,13 +81,23 @@ fun InnerLogNavGraph(activity: FragmentActivity) {
     val currentRoute = navBackStackEntry?.destination?.route
     val showBottomBar = bottomNavItems.any { it.screen.route == currentRoute }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_START) {
-        val route = navController.currentBackStackEntry?.destination?.route
+    fun relockIfNeeded() {
+        // No entry yet means the NavHost hasn't set its graph (e.g. activity recreated while the
+        // app object survived); navigating now would throw. The LaunchedEffect below retries.
+        val route = navController.currentBackStackEntry?.destination?.route ?: return
         if (route != Screen.Lock.route && route != Screen.SetupPin.route &&
-            shouldRelock(System.currentTimeMillis(), lockManager.lastBackgroundedAt, lockManager.isLockEnabled())
+            shouldRelock(SystemClock.elapsedRealtime(), lockManager.lastBackgroundedAt, lockManager.isLockEnabled())
         ) {
             navController.navigate(Screen.Lock.route) { launchSingleTop = true }
         }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { relockIfNeeded() }
+
+    // Runs once the graph is set and the (possibly restored) back stack is available.
+    val hasBackStack = navBackStackEntry != null
+    LaunchedEffect(hasBackStack) {
+        if (hasBackStack) relockIfNeeded()
     }
 
     Scaffold(

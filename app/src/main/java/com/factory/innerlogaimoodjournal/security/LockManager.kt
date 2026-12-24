@@ -47,7 +47,10 @@ class LockManager(context: Context) {
         return stored == hash(pin)
     }
 
-    /** In-memory time the app last went to the background; null when no relock is pending. */
+    /**
+     * In-memory [android.os.SystemClock.elapsedRealtime] when the app last went to the background;
+     * null when no relock is pending. Monotonic, so changing the wall clock can't skip the relock.
+     */
     @Volatile
     var lastBackgroundedAt: Long? = null
 
