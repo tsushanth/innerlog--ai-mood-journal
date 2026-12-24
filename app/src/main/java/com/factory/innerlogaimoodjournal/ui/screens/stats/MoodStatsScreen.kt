@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -51,6 +52,10 @@ internal fun barDescription(date: LocalDate, score: Int, locale: Locale = Locale
     return "$day, $mood"
 }
 
+/** Spoken description of one 30-day breakdown row, e.g. "Good, 8 days". */
+internal fun moodCountDescription(mood: MoodLevel, count: Int): String =
+    "${mood.label}, $count ${if (count == 1) "day" else "days"}"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoodStatsScreen() {
@@ -61,6 +66,7 @@ fun MoodStatsScreen() {
     val entries by viewModel.weeklyEntries.collectAsState()
     val summary by viewModel.summary.collectAsState()
     val streak by viewModel.streak.collectAsState()
+    val monthlyCounts by viewModel.monthlyCounts.collectAsState()
 
     Scaffold(topBar = { TopAppBar(title = { Text("Insights") }) }) { padding ->
         if (entries.isEmpty()) {
@@ -151,6 +157,33 @@ fun MoodStatsScreen() {
             Spacer(Modifier.height(24.dp))
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(summary, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+            }
+
+            Spacer(Modifier.height(24.dp))
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Last 30 days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    val total = monthlyCounts.values.sum()
+                    MoodLevel.entries.reversed().forEach { mood ->
+                        val count = monthlyCounts[mood] ?: 0
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp)
+                                .clearAndSetSemantics { contentDescription = moodCountDescription(mood, count) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(mood.emoji, style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.width(8.dp))
+                            Text(mood.label, modifier = Modifier.width(56.dp), style = MaterialTheme.typography.bodyMedium)
+                            LinearProgressIndicator(
+                                progress = { if (total > 0) count.toFloat() / total else 0f },
+                                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                            )
+                            Text("$count", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
             }
 
             Spacer(Modifier.height(24.dp))
