@@ -33,6 +33,11 @@ class MainActivity : FragmentActivity() {
         app.billingManager.refresh()
         applySecureFlag(window, app.lockManager.isLockEnabled())
     }
+
+    override fun onStop() {
+        super.onStop()
+        (application as InnerLogApplication).lockManager.lastBackgroundedAt = System.currentTimeMillis()
+    }
 }
 
 /** Hides window content from screenshots and the recents preview while app lock is on. */

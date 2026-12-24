@@ -1,5 +1,6 @@
 package com.factory.innerlogaimoodjournal.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -21,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -29,6 +32,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.factory.innerlogaimoodjournal.security.shouldRelock
 import com.factory.innerlogaimoodjournal.ui.components.ProBadge
 import com.factory.innerlogaimoodjournal.ui.currentApp
 import com.factory.innerlogaimoodjournal.ui.screens.goals.GoalsScreen
@@ -75,6 +79,15 @@ fun InnerLogNavGraph(activity: FragmentActivity) {
     val currentRoute = navBackStackEntry?.destination?.route
     val showBottomBar = bottomNavItems.any { it.screen.route == currentRoute }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        val route = navController.currentBackStackEntry?.destination?.route
+        if (route != Screen.Lock.route && route != Screen.SetupPin.route &&
+            shouldRelock(System.currentTimeMillis(), lockManager.lastBackgroundedAt, lockManager.isLockEnabled())
+        ) {
+            navController.navigate(Screen.Lock.route) { launchSingleTop = true }
+        }
+    }
+
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
@@ -116,12 +129,20 @@ fun InnerLogNavGraph(activity: FragmentActivity) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Lock.route) {
+                // Back must not pop a relock screen and reveal the journal underneath.
+                BackHandler { activity.moveTaskToBack(true) }
                 LockScreen(
                     activity = activity,
                     lockManager = lockManager,
                     onUnlocked = {
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.Lock.route) { inclusive = true }
+                        lockManager.lastBackgroundedAt = null
+                        if (navController.previousBackStackEntry != null) {
+                            // Relocked over an open screen: return to it so unsaved text survives.
+                            navController.popBackStack()
+                        } else {
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Lock.route) { inclusive = true }
+                            }
                         }
                     }
                 )

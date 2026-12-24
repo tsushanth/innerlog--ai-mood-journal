@@ -47,6 +47,10 @@ class LockManager(context: Context) {
         return stored == hash(pin)
     }
 
+    /** In-memory time the app last went to the background; null when no relock is pending. */
+    @Volatile
+    var lastBackgroundedAt: Long? = null
+
     private fun hash(value: String): String {
         val bytes = MessageDigest.getInstance("SHA-256").digest(value.toByteArray())
         return bytes.joinToString("") { "%02x".format(it) }
@@ -57,4 +61,17 @@ class LockManager(context: Context) {
         private const val KEY_LOCK_ENABLED = "lock_enabled"
         private const val KEY_BIOMETRIC_ENABLED = "biometric_enabled"
     }
+}
+
+const val RELOCK_GRACE_MILLIS = 30_000L
+
+/** True when the app was in the background for longer than [graceMillis] with the lock on. */
+fun shouldRelock(
+    nowMillis: Long,
+    backgroundedAtMillis: Long?,
+    lockEnabled: Boolean,
+    graceMillis: Long = RELOCK_GRACE_MILLIS
+): Boolean {
+    if (!lockEnabled || backgroundedAtMillis == null) return false
+    return nowMillis - backgroundedAtMillis > graceMillis
 }
