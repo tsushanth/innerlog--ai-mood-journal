@@ -47,6 +47,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.factory.innerlogaimoodjournal.ui.components.MoodSelector
 import com.factory.innerlogaimoodjournal.ui.components.ProBadge
 import com.factory.innerlogaimoodjournal.ui.currentApp
+import com.factory.innerlogaimoodjournal.ui.wordCountLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,6 +143,7 @@ fun NewEntryScreen(entryId: Long?, onDone: () -> Unit, onUpgrade: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth().weight(1f).focusRequester(contentFocusRequester),
                 placeholder = { Text("Write what's on your mind...") },
+                supportingText = { Text(wordCountLabel(viewModel.content)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default)
             )
             viewModel.validationError?.let { message ->
