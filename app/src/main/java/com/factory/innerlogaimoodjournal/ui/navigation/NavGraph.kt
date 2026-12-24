@@ -85,8 +85,15 @@ fun InnerLogNavGraph(activity: FragmentActivity) {
         // No entry yet means the NavHost hasn't set its graph (e.g. activity recreated while the
         // app object survived); navigating now would throw. The LaunchedEffect below retries.
         val route = navController.currentBackStackEntry?.destination?.route ?: return
+        val freshProcess = lockManager.isFreshProcess
+        lockManager.isFreshProcess = false
         if (route != Screen.Lock.route && route != Screen.SetupPin.route &&
-            shouldRelock(SystemClock.elapsedRealtime(), lockManager.lastBackgroundedAt, lockManager.isLockEnabled())
+            shouldRelock(
+                SystemClock.elapsedRealtime(),
+                lockManager.lastBackgroundedAt,
+                lockManager.isLockEnabled(),
+                freshProcess = freshProcess
+            )
         ) {
             navController.navigate(Screen.Lock.route) { launchSingleTop = true }
         }
