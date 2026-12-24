@@ -31,6 +31,16 @@ class ShouldRelockTest {
     }
 
     @Test
+    fun `fresh process relocks even without a background timestamp`() {
+        assertTrue(shouldRelock(backgroundedAt, null, lockEnabled = true, freshProcess = true))
+    }
+
+    @Test
+    fun `fresh process with lock disabled does not relock`() {
+        assertFalse(shouldRelock(backgroundedAt, null, lockEnabled = false, freshProcess = true))
+    }
+
+    @Test
     fun `custom grace period is respected`() {
         assertTrue(shouldRelock(backgroundedAt + 2_000L, backgroundedAt, lockEnabled = true, graceMillis = 1_000L))
     }
