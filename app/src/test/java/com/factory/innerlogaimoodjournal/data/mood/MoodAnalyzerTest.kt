@@ -9,6 +9,26 @@ import java.time.LocalDate
 class MoodAnalyzerTest {
 
     @Test
+    fun `moodCounts counts a mixed list and reports zero for unused moods`() {
+        val counts = MoodAnalyzer.moodCounts(listOf(4, 4, 5, 1, 4))
+        assertEquals(
+            mapOf(
+                MoodLevel.AWFUL to 1,
+                MoodLevel.LOW to 0,
+                MoodLevel.OKAY to 0,
+                MoodLevel.GOOD to 3,
+                MoodLevel.GREAT to 1
+            ),
+            counts
+        )
+    }
+
+    @Test
+    fun `moodCounts of an empty list is zero for every mood`() {
+        assertEquals(MoodLevel.entries.associateWith { 0 }, MoodAnalyzer.moodCounts(emptyList()))
+    }
+
+    @Test
     fun `suggestMood defaults to OKAY for blank text`() {
         assertEquals(MoodLevel.OKAY, MoodAnalyzer.suggestMood(""))
     }
