@@ -41,7 +41,7 @@ class MoodStatsViewModelTest {
 
     @Test
     fun `summary reflects weekly entries once loaded`() = runTest {
-        val entries = MutableStateFlow(listOf(entry(2), entry(5)))
+        val entries = MutableStateFlow(listOf(entry(2, LocalDate.now().minusDays(1)), entry(5)))
         val repository: MoodRepository = mockk()
         every { repository.getMoodEntriesSince(any()) } returns entries
         every { repository.getAllMoodEntries() } returns entries

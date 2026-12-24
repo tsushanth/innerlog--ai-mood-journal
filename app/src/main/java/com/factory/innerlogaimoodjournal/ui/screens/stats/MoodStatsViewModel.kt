@@ -24,7 +24,7 @@ class MoodStatsViewModel(moodRepository: MoodRepository) : ViewModel() {
 
     val monthlyCounts: StateFlow<Map<MoodLevel, Int>> =
         moodRepository.getMoodEntriesSince(LocalDate.now().minusDays(29))
-            .map { entries -> MoodAnalyzer.moodCounts(entries.map { it.moodScore }) }
+            .map { entries -> MoodAnalyzer.dailyMoodCounts(entries) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MoodAnalyzer.moodCounts(emptyList()))
 
     val streak: StateFlow<Int> = moodRepository.getAllMoodEntries()
