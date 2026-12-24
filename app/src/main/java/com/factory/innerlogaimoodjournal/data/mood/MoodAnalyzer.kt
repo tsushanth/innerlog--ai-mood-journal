@@ -79,6 +79,12 @@ object MoodAnalyzer {
         return "$averageText $trendText"
     }
 
+    /** Number of entries per mood level, with every level present (zero when unused). */
+    fun moodCounts(scores: List<Int>): Map<MoodLevel, Int> {
+        val counts = scores.groupingBy { MoodLevel.fromScore(it) }.eachCount()
+        return MoodLevel.entries.associateWith { counts[it] ?: 0 }
+    }
+
     /**
      * Counts consecutive logged days ending today, or ending yesterday when today
      * has no record yet. Returns 0 if neither today nor yesterday is logged.
