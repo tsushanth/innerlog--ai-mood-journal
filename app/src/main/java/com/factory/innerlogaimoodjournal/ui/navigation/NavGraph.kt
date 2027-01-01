@@ -1,5 +1,7 @@
 package com.factory.innerlogaimoodjournal.ui.navigation
 
+import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -14,6 +16,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -21,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -29,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.factory.innerlogaimoodjournal.security.shouldRelock
 import com.factory.innerlogaimoodjournal.ui.components.ProBadge
 import com.factory.innerlogaimoodjournal.ui.currentApp
 import com.factory.innerlogaimoodjournal.ui.screens.goals.GoalsScreen
@@ -75,6 +81,32 @@ fun InnerLogNavGraph(activity: FragmentActivity) {
     val currentRoute = navBackStackEntry?.destination?.route
     val showBottomBar = bottomNavItems.any { it.screen.route == currentRoute }
 
+    fun relockIfNeeded() {
+        // No entry yet means the NavHost hasn't set its graph (e.g. activity recreated while the
+        // app object survived); navigating now would throw. The LaunchedEffect below retries.
+        val route = navController.currentBackStackEntry?.destination?.route ?: return
+        val freshProcess = lockManager.isFreshProcess
+        lockManager.isFreshProcess = false
+        if (route != Screen.Lock.route && route != Screen.SetupPin.route &&
+            shouldRelock(
+                SystemClock.elapsedRealtime(),
+                lockManager.lastBackgroundedAt,
+                lockManager.isLockEnabled(),
+                freshProcess = freshProcess
+            )
+        ) {
+            navController.navigate(Screen.Lock.route) { launchSingleTop = true }
+        }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { relockIfNeeded() }
+
+    // Runs once the graph is set and the (possibly restored) back stack is available.
+    val hasBackStack = navBackStackEntry != null
+    LaunchedEffect(hasBackStack) {
+        if (hasBackStack) relockIfNeeded()
+    }
+
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
@@ -116,12 +148,20 @@ fun InnerLogNavGraph(activity: FragmentActivity) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Lock.route) {
+                // Back must not pop a relock screen and reveal the journal underneath.
+                BackHandler { activity.moveTaskToBack(true) }
                 LockScreen(
                     activity = activity,
                     lockManager = lockManager,
                     onUnlocked = {
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.Lock.route) { inclusive = true }
+                        lockManager.lastBackgroundedAt = null
+                        if (navController.previousBackStackEntry != null) {
+                            // Relocked over an open screen: return to it so unsaved text survives.
+                            navController.popBackStack()
+                        } else {
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Lock.route) { inclusive = true }
+                            }
                         }
                     }
                 )

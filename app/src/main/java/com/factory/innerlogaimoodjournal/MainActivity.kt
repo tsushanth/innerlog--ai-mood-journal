@@ -1,6 +1,7 @@
 package com.factory.innerlogaimoodjournal
 
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -32,6 +33,11 @@ class MainActivity : FragmentActivity() {
         val app = application as InnerLogApplication
         app.billingManager.refresh()
         applySecureFlag(window, app.lockManager.isLockEnabled())
+    }
+
+    override fun onStop() {
+        super.onStop()
+        (application as InnerLogApplication).lockManager.lastBackgroundedAt = SystemClock.elapsedRealtime()
     }
 }
 
