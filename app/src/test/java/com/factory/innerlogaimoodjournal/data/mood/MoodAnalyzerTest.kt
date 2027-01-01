@@ -1,12 +1,58 @@
 package com.factory.innerlogaimoodjournal.data.mood
 
+import com.factory.innerlogaimoodjournal.data.local.entity.MoodEntryEntity
 import com.factory.innerlogaimoodjournal.data.model.MoodLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 class MoodAnalyzerTest {
+
+    @Test
+    fun `moodCounts counts a mixed list and reports zero for unused moods`() {
+        val counts = MoodAnalyzer.moodCounts(listOf(4, 4, 5, 1, 4))
+        assertEquals(
+            mapOf(
+                MoodLevel.AWFUL to 1,
+                MoodLevel.LOW to 0,
+                MoodLevel.OKAY to 0,
+                MoodLevel.GOOD to 3,
+                MoodLevel.GREAT to 1
+            ),
+            counts
+        )
+    }
+
+    @Test
+    fun `moodCounts of an empty list is zero for every mood`() {
+        assertEquals(MoodLevel.entries.associateWith { 0 }, MoodAnalyzer.moodCounts(emptyList()))
+    }
+
+    @Test
+    fun `dailyMoodCounts counts a day with two entries once using the latest`() {
+        val day = LocalDate.of(2026, 12, 7)
+        val morning = LocalDateTime.of(2026, 12, 7, 8, 0)
+        val evening = LocalDateTime.of(2026, 12, 7, 21, 0)
+        val entries = listOf(
+            MoodEntryEntity(date = day, moodScore = 1, note = "", createdAt = morning),
+            MoodEntryEntity(date = day, moodScore = 5, note = "", createdAt = evening),
+            MoodEntryEntity(date = day.minusDays(1), moodScore = 4, note = "", createdAt = morning.minusDays(1))
+        )
+        val counts = MoodAnalyzer.dailyMoodCounts(entries)
+        assertEquals(
+            mapOf(
+                MoodLevel.AWFUL to 0,
+                MoodLevel.LOW to 0,
+                MoodLevel.OKAY to 0,
+                MoodLevel.GOOD to 1,
+                MoodLevel.GREAT to 1
+            ),
+            counts
+        )
+        assertEquals(2, counts.values.sum())
+    }
 
     @Test
     fun `suggestMood defaults to OKAY for blank text`() {

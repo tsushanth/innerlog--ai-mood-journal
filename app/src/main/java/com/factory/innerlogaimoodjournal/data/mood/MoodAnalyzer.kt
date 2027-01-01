@@ -1,5 +1,6 @@
 package com.factory.innerlogaimoodjournal.data.mood
 
+import com.factory.innerlogaimoodjournal.data.local.entity.MoodEntryEntity
 import com.factory.innerlogaimoodjournal.data.model.MoodLevel
 import java.time.LocalDate
 
@@ -78,6 +79,19 @@ object MoodAnalyzer {
         }
         return "$averageText $trendText"
     }
+
+    /** Number of entries per mood level, with every level present (zero when unused). */
+    fun moodCounts(scores: List<Int>): Map<MoodLevel, Int> {
+        val counts = scores.groupingBy { MoodLevel.fromScore(it) }.eachCount()
+        return MoodLevel.entries.associateWith { counts[it] ?: 0 }
+    }
+
+    /**
+     * Number of days per mood level. A day with several entries counts once,
+     * using its most recently created entry.
+     */
+    fun dailyMoodCounts(entries: List<MoodEntryEntity>): Map<MoodLevel, Int> =
+        moodCounts(entries.groupBy { it.date }.values.map { day -> day.maxBy { it.createdAt }.moodScore })
 
     /**
      * Counts consecutive logged days ending today, or ending yesterday when today
