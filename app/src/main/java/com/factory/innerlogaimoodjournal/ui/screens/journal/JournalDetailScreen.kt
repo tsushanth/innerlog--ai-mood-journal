@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.factory.innerlogaimoodjournal.data.local.entity.JournalEntryEntity
 import com.factory.innerlogaimoodjournal.data.model.MoodLevel
 import com.factory.innerlogaimoodjournal.ui.currentApp
+import com.factory.innerlogaimoodjournal.ui.wordCountLabel
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 
@@ -97,7 +98,8 @@ fun JournalDetailScreen(entryId: Long, onBack: () -> Unit, onEdit: (Long) -> Uni
                 Text(current.title.ifBlank { "Untitled entry" }, style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    current.createdAt.format(DateTimeFormatter.ofPattern("MMM d, yyyy · h:mm a")),
+                    current.createdAt.format(DateTimeFormatter.ofPattern("MMM d, yyyy · h:mm a")) +
+                        " · " + wordCountLabel(current.content),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Spacer(Modifier.height(16.dp))
